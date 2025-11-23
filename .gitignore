@@ -124,3 +124,5 @@ temp/
 # Test results
 test-results/
 coverage/
+
+.react-router
