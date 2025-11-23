@@ -2,12 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { useLoaderData, useFetcher, useParams } from 'react-router';
 import { db } from '../db';
 import { tasks, statuses, workspaces } from '../db/schema';
-import { eq, and, asc } from 'drizzle-orm';
+import { eq, and, asc, inArray } from 'drizzle-orm';
 import WorkspaceHeader from '../components/workspace/WorkspaceHeader';
 import KanbanBoard from '../components/workspace/kanban/KanbanBoard';
 import GanttChart from '../components/workspace/gantt/GanttChart';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
+import DatePicker from '../components/ui/DatePicker';
 import { ChevronDown } from 'lucide-react';
 
 export async function loader({ params }) {
@@ -62,6 +63,32 @@ export async function action({ request, params }) {
     return null;
   }
 
+  if (intent === "update_statuses") {
+      const newStatuses = JSON.parse(formData.get("statuses"));
+      
+      // 1. Update existing and insert new
+      for (const s of newStatuses) {
+          const existing = await db.select().from(statuses).where(eq(statuses.id, s.id));
+          if (existing.length > 0) {
+              await db.update(statuses).set({ label: s.label, color: s.color, order: s.order }).where(eq(statuses.id, s.id));
+          } else {
+              // Ensure workspaceId is set
+              await db.insert(statuses).values({ ...s, workspaceId });
+          }
+      }
+
+      // 2. Delete removed statuses
+      const newIds = newStatuses.map(s => s.id);
+      const currentStatuses = await db.select().from(statuses).where(eq(statuses.workspaceId, workspaceId));
+      const idsToDelete = currentStatuses.filter(s => !newIds.includes(s.id)).map(s => s.id);
+      
+      if (idsToDelete.length > 0) {
+          await db.delete(statuses).where(inArray(statuses.id, idsToDelete));
+      }
+      
+      return null;
+  }
+
   return null;
 }
 
@@ -72,6 +99,10 @@ export default function Workspace() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [preselectedStatus, setPreselectedStatus] = useState(null);
+  
+  // Date Picker State
+  const [startDate, setStartDate] = useState(new Date());
+  const [endDate, setEndDate] = useState(new Date());
 
   // Optimistic UI could be implemented here, but for now relying on loader revalidation
   const filteredTasks = initialTasks; 
@@ -79,6 +110,8 @@ export default function Workspace() {
   const openTaskModal = (task = null, statusId = null) => {
       setEditingTask(task);
       setPreselectedStatus(statusId);
+      setStartDate(task ? new Date(task.start) : new Date());
+      setEndDate(task ? new Date(task.end) : new Date());
       setIsTaskModalOpen(true);
   };
 
@@ -108,7 +141,12 @@ export default function Workspace() {
 
   return (
     <div className="flex flex-col h-full">
-        <WorkspaceHeader viewType={viewType} setViewType={setViewType} workspaceName={workspace?.name} />
+        <WorkspaceHeader 
+            viewType={viewType} 
+            setViewType={setViewType} 
+            workspaceName={workspace?.name} 
+            openStatusManager={() => {}} // Not used directly, StatusManager is inside Header
+        />
         
         {filteredTasks.length === 0 && !isTaskModalOpen ? (
             <div className="flex-1 flex flex-col items-center justify-center text-[#9B9A97]">
@@ -120,6 +158,7 @@ export default function Workspace() {
             viewType === 'GANTT' ? (
                 <GanttChart 
                     filteredTasks={filteredTasks} 
+                    statuses={statuses}
                     openTaskModal={openTaskModal} 
                     handleDeleteTask={handleDeleteTask}
                 />
@@ -149,11 +188,11 @@ export default function Workspace() {
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <label className="block text-xs font-semibold text-[#9B9A97] uppercase tracking-wider mb-1">Mulai</label>
-                        <input type="date" name="start" required defaultValue={editingTask?.start ? new Date(editingTask.start).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]} className="w-full bg-[#F7F7F5] border-none rounded px-3 py-2 text-sm focus:ring-1 focus:ring-[#2383E2] text-[#37352F] outline-none" />
+                        <DatePicker date={startDate} onSelect={setStartDate} name="start" />
                     </div>
                     <div>
                         <label className="block text-xs font-semibold text-[#9B9A97] uppercase tracking-wider mb-1">Selesai</label>
-                        <input type="date" name="end" required defaultValue={editingTask?.end ? new Date(editingTask.end).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]} className="w-full bg-[#F7F7F5] border-none rounded px-3 py-2 text-sm focus:ring-1 focus:ring-[#2383E2] text-[#37352F] outline-none" />
+                        <DatePicker date={endDate} onSelect={setEndDate} name="end" />
                     </div>
                 </div>
 

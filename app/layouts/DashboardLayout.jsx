@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router';
 import Sidebar from '../components/workspace/Sidebar';
 import { Sidebar as SidebarIcon, ChevronRight } from 'lucide-react';
 import { cn } from '../lib/utils';

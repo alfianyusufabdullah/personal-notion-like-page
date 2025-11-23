@@ -1,6 +1,5 @@
 import React from 'react';
 import GanttDependencyLine from './GanttDependencyLine';
-import { useWorkspace } from '../../../context/WorkspaceContext';
 import { cn } from '../../../lib/utils';
 
 const GanttTimeline = ({ 
@@ -14,9 +13,10 @@ const GanttTimeline = ({
     openTaskModal, 
     dependencyLines,
     getTaskPosition,
-    timelineRef
+    timelineRef,
+    statuses
 }) => {
-  const { statuses } = useWorkspace();
+  // const { statuses } = useWorkspace();
 
   // Generate header based on View Mode
   let headerDates = [];

@@ -3,7 +3,7 @@ import { ZoomIn, ZoomOut } from 'lucide-react';
 import GanttTaskList from './GanttTaskList';
 import GanttTimeline from './GanttTimeline';
 
-const GanttChart = ({ filteredTasks, openTaskModal, handleDeleteTask }) => {
+const GanttChart = ({ filteredTasks, statuses, openTaskModal, handleDeleteTask }) => {
   const [ganttViewMode, setGanttViewMode] = useState('Day'); // 'Day', 'Week', 'Month'
   const [cellWidth, setCellWidth] = useState(50);
   const [hoveredTaskId, setHoveredTaskId] = useState(null);
@@ -146,6 +146,7 @@ const GanttChart = ({ filteredTasks, openTaskModal, handleDeleteTask }) => {
                 dependencyLines={dependencyLines}
                 getTaskPosition={getTaskPosition}
                 timelineRef={timelineRef}
+                statuses={statuses}
             />
         </div>
     </div>
