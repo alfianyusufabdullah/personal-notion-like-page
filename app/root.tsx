@@ -25,25 +25,43 @@ export async function action({ request }) {
   if (intent === "create_workspace") {
     const name = formData.get("name");
     const icon = formData.get("icon") || "📁";
-    
-    // Insert workspace
-    const [newWorkspace] = await db.insert(workspaces).values({ name, icon }).returning();
-    
+
+    // Get current workspaces to determine order
+    const currentWorkspaces = await db.select().from(workspaces);
+    const order = currentWorkspaces.length;
+
+    // Insert workspace with order
+    const [newWorkspace] = await db.insert(workspaces).values({ name, icon, order }).returning();
+
     // Create default statuses for the new workspace
     const defaultStatuses = [
       { label: "To Do", color: NOTION_COLORS[0], order: 0, workspaceId: newWorkspace.id },
       { label: "In Progress", color: NOTION_COLORS[5], order: 1, workspaceId: newWorkspace.id },
       { label: "Done", color: NOTION_COLORS[4], order: 2, workspaceId: newWorkspace.id },
     ];
-    
+
     await db.insert(statuses).values(defaultStatuses);
-    
+
     return null;
   }
 
   if (intent === "delete_workspace") {
     const id = formData.get("id");
     await db.delete(workspaces).where(eq(workspaces.id, id));
+    return null;
+  }
+
+  if (intent === "update_workspace_order") {
+    const orderedWorkspaces = JSON.parse(formData.get("workspaces"));
+
+    // Update each workspace's order
+    for (const workspace of orderedWorkspaces) {
+      await db
+        .update(workspaces)
+        .set({ order: workspace.order })
+        .where(eq(workspaces.id, workspace.id));
+    }
+
     return null;
   }
 
