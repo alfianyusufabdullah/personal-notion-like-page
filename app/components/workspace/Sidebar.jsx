@@ -100,7 +100,7 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
                                           >
                                               <div
                                                   {...provided.dragHandleProps}
-                                                  className="opacity-0 group-hover:opacity-100 p-1 hover:bg-[#D3D1CB] rounded transition-opacity cursor-grab active:cursor-grabbing"
+                                                  className="w-0 overflow-hidden group-hover:w-5 group-hover:opacity-100 opacity-0 hover:bg-[#D3D1CB] rounded transition-all duration-200 cursor-grab active:cursor-grabbing flex items-center justify-center"
                                               >
                                                   <GripVertical size={12} className="text-[#9B9A97]" />
                                               </div>
