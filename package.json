@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "react-router build",
+    "start": "react-router-serve ./build/server/index.js",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -15,6 +16,11 @@
     "@react-router/node": "^7.9.6",
     "@react-router/serve": "^7.9.6",
     "@tailwindcss/vite": "^4.0.0-alpha.34",
+    "@tiptap/extension-placeholder": "^3.11.0",
+    "@tiptap/extension-task-item": "^3.11.0",
+    "@tiptap/extension-task-list": "^3.11.0",
+    "@tiptap/react": "^3.11.0",
+    "@tiptap/starter-kit": "^3.11.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",
