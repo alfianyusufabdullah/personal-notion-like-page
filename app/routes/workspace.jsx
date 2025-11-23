@@ -68,24 +68,37 @@ export async function action({ request, params }) {
 
   if (intent === "update_statuses") {
       const newStatuses = JSON.parse(formData.get("statuses"));
-      
+
       for (const s of newStatuses) {
           const existing = await db.select().from(statuses).where(eq(statuses.id, s.id));
           if (existing.length > 0) {
-              await db.update(statuses).set({ label: s.label, color: s.color, order: s.order }).where(eq(statuses.id, s.id));
-          } else {
-              await db.insert(statuses).values({ ...s, workspaceId });
+              // Update existing status
+              await db.update(statuses).set({
+                  label: s.label,
+                  color: s.color,
+                  order: s.order
+              }).where(eq(statuses.id, s.id));
+          } else if (!s.id.startsWith('temp-')) {
+              // Insert new status (only if it's not a temp ID)
+              await db.insert(statuses).values({
+                  id: s.id,
+                  label: s.label,
+                  color: s.color,
+                  order: s.order,
+                  workspaceId: workspaceId
+              });
           }
       }
 
-      const newIds = newStatuses.map(s => s.id);
+      // Get all current statuses to identify ones to delete
       const currentStatuses = await db.select().from(statuses).where(eq(statuses.workspaceId, workspaceId));
+      const newIds = newStatuses.filter(s => !s.id.startsWith('temp-')).map(s => s.id);
       const idsToDelete = currentStatuses.filter(s => !newIds.includes(s.id)).map(s => s.id);
-      
+
       if (idsToDelete.length > 0) {
           await db.delete(statuses).where(inArray(statuses.id, idsToDelete));
       }
-      
+
       return null;
   }
 

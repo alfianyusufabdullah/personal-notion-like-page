@@ -1,41 +1,62 @@
 import React, { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, ChevronDown } from 'lucide-react';
 import { useFetcher } from 'react-router';
 import Button from '../ui/Button';
 import { NOTION_COLORS } from '../../lib/constants';
 
 const StatusManager = ({ statuses, onClose, workspaceId }) => {
   const [localStatuses, setLocalStatuses] = useState(statuses);
+  const [openColorPicker, setOpenColorPicker] = useState(null);
   const fetcher = useFetcher();
 
   const updateName = (id, name) => {
       setLocalStatuses(prev => prev.map(s => s.id === id ? { ...s, label: name } : s));
   };
-  
+
   const updateColor = (id, colorObj) => {
       setLocalStatuses(prev => prev.map(s => s.id === id ? { ...s, color: colorObj } : s));
+      setOpenColorPicker(null); // Close picker after selection
   };
 
   const addStatus = () => {
-      const newId = `temp-${Date.now()}`;
-      setLocalStatuses([...localStatuses, { id: newId, label: 'New Status', color: NOTION_COLORS[0], order: localStatuses.length }]);
+      const newStatus = {
+          id: crypto.randomUUID(), // Generate proper UUID
+          label: 'Status Baru',
+          color: NOTION_COLORS[0],
+          order: localStatuses.length,
+          workspaceId: workspaceId // Include workspaceId
+      };
+      setLocalStatuses([...localStatuses, newStatus]);
   };
 
   const deleteStatus = (id) => {
-      if (localStatuses.length <= 1) { alert("Minimal satu status harus ada."); return; }
+      if (localStatuses.length <= 1) {
+          alert("Minimal satu status harus ada.");
+          return;
+      }
       setLocalStatuses(prev => prev.filter(s => s.id !== id));
   };
-  
+
   const saveChanges = () => {
+      // Reorder statuses with proper order values
+      const orderedStatuses = localStatuses.map((status, index) => ({
+          ...status,
+          order: index
+      }));
+
       const formData = new FormData();
       formData.append("intent", "update_statuses");
-      formData.append("statuses", JSON.stringify(localStatuses));
-      
-      fetcher.submit(formData, { 
+      formData.append("statuses", JSON.stringify(orderedStatuses));
+
+      fetcher.submit(formData, {
           method: "post",
           action: `/workspace/${workspaceId}`
       });
       onClose();
+  }
+
+  const toggleColorPicker = (statusId) => {
+      setOpenColorPicker(openColorPicker === statusId ? null : statusId);
   }
 
   return (
@@ -43,27 +64,44 @@ const StatusManager = ({ statuses, onClose, workspaceId }) => {
           <div className="text-sm text-[#9B9A97] mb-2">Atur nama kolom dan warna untuk board Anda.</div>
           {localStatuses.map((status) => (
               <div key={status.id} className="flex items-center gap-2 p-2 border border-[#E9E9E8] rounded-md bg-[#F7F7F5]">
-                  <div className="group relative">
-                      <div className={`w-6 h-6 rounded border ${status.color.bg} ${status.color.border} cursor-pointer`}></div>
-                      <div className="absolute top-8 left-0 z-50 bg-white border border-[#E9E9E8] shadow-lg rounded p-2 grid grid-cols-5 gap-1 hidden group-hover:grid w-[140px]">
-                          {NOTION_COLORS.map(c => (
-                              <div 
-                                key={c.name} 
-                                onClick={() => updateColor(status.id, c)}
-                                className={`w-5 h-5 rounded-sm cursor-pointer ${c.bg} border ${c.border} hover:scale-110`}
-                                title={c.name}
-                              ></div>
-                          ))}
-                      </div>
+                  <div className="relative">
+                      <button
+                          onClick={() => toggleColorPicker(status.id)}
+                          className={`w-6 h-6 rounded border ${status.color.bg} ${status.color.border} hover:scale-110 transition-transform`}
+                          title="Pilih warna"
+                      />
+                      {openColorPicker === status.id && (
+                          <>
+                              <div
+                                  className="fixed inset-0 z-40"
+                                  onClick={() => setOpenColorPicker(null)}
+                              />
+                              <div className="absolute top-8 left-0 z-50 bg-white border border-[#E9E9E8] shadow-lg rounded p-2 grid grid-cols-5 gap-1 w-[140px]">
+                                  {NOTION_COLORS.map(c => (
+                                      <div
+                                        key={c.name}
+                                        onClick={() => updateColor(status.id, c)}
+                                        className={`w-5 h-5 rounded-sm cursor-pointer ${c.bg} border ${c.border} hover:scale-110 transition-transform`}
+                                        title={c.name}
+                                      />
+                                  ))}
+                              </div>
+                          </>
+                      )}
                   </div>
-                  
-                  <input 
-                    value={status.label} 
+
+                  <input
+                    value={status.label}
                     onChange={(e) => updateName(status.id, e.target.value)}
                     className="flex-1 bg-transparent border-b border-transparent focus:border-[#2383E2] text-sm px-1 outline-none"
+                    placeholder="Nama status..."
                   />
-                  
-                  <button onClick={() => deleteStatus(status.id)} className="text-[#9B9A97] hover:text-[#EB5757]">
+
+                  <button
+                      onClick={() => deleteStatus(status.id)}
+                      className="text-[#9B9A97] hover:text-[#EB5757] p-1"
+                      title="Hapus status"
+                  >
                       <Trash2 size={14} />
                   </button>
               </div>
