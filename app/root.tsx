@@ -7,10 +7,11 @@ import {
   useLoaderData,
 } from "react-router";
 import { db } from "./db";
-import { workspaces } from "./db/schema";
+import { workspaces, statuses } from "./db/schema";
 import { asc, eq } from "drizzle-orm";
 import "./index.css";
 import DashboardLayout from "./layouts/DashboardLayout";
+import { NOTION_COLORS } from "./lib/constants";
 
 export async function loader() {
   const allWorkspaces = await db.select().from(workspaces).orderBy(asc(workspaces.order));
@@ -24,7 +25,19 @@ export async function action({ request }) {
   if (intent === "create_workspace") {
     const name = formData.get("name");
     const icon = formData.get("icon") || "📁";
-    await db.insert(workspaces).values({ name, icon });
+    
+    // Insert workspace
+    const [newWorkspace] = await db.insert(workspaces).values({ name, icon }).returning();
+    
+    // Create default statuses for the new workspace
+    const defaultStatuses = [
+      { label: "To Do", color: NOTION_COLORS[0], order: 0, workspaceId: newWorkspace.id },
+      { label: "In Progress", color: NOTION_COLORS[5], order: 1, workspaceId: newWorkspace.id },
+      { label: "Done", color: NOTION_COLORS[4], order: 2, workspaceId: newWorkspace.id },
+    ];
+    
+    await db.insert(statuses).values(defaultStatuses);
+    
     return null;
   }
 
@@ -57,11 +70,6 @@ export function Layout({ children }) {
 
 export default function App() {
   const { workspaces } = useLoaderData();
-  // Pass workspaces to DashboardLayout via context or props if possible, 
-  // but DashboardLayout currently uses WorkspaceContext.
-  // We need to refactor DashboardLayout to accept props or useRouteLoaderData.
-  // For now, let's wrap Outlet in DashboardLayout and pass data.
-  
   return (
       <DashboardLayout workspaces={workspaces}>
         <Outlet />

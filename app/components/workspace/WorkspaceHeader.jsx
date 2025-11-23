@@ -5,7 +5,7 @@ import Modal from '../ui/Modal';
 import StatusManager from './StatusManager';
 import { cn } from '../../lib/utils';
 
-const WorkspaceHeader = ({ viewType, setViewType, workspaceName, openStatusManager }) => {
+const WorkspaceHeader = ({ viewType, setViewType, workspaceName, openStatusManager, statuses, workspaceId }) => {
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
 
   return (
@@ -36,7 +36,7 @@ const WorkspaceHeader = ({ viewType, setViewType, workspaceName, openStatusManag
         </div>
 
         <Modal isOpen={isStatusModalOpen} onClose={() => setIsStatusModalOpen(false)} title="Kelola Status / Prioritas">
-            <StatusManager onClose={() => setIsStatusModalOpen(false)} />
+            <StatusManager statuses={statuses} workspaceId={workspaceId} onClose={() => setIsStatusModalOpen(false)} />
         </Modal>
     </div>
   );

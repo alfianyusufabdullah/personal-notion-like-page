@@ -27,14 +27,14 @@ const StatusManager = ({ statuses, onClose, workspaceId }) => {
   };
   
   const saveChanges = () => {
-      fetcher.submit(
-          { 
-              intent: "update_statuses", 
-              statuses: JSON.stringify(localStatuses),
-              workspaceId: workspaceId
-          }, 
-          { method: "post" }
-      );
+      const formData = new FormData();
+      formData.append("intent", "update_statuses");
+      formData.append("statuses", JSON.stringify(localStatuses));
+      
+      fetcher.submit(formData, { 
+          method: "post",
+          action: `/workspace/${workspaceId}`
+      });
       onClose();
   }
 

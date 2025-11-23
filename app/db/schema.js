@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, integer, jsonb, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, integer, jsonb, timestamp, text } from 'drizzle-orm/pg-core';
 
 export const workspaces = pgTable('workspaces', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -22,6 +22,7 @@ export const tasks = pgTable('tasks', {
   start: timestamp('start').notNull(),
   end: timestamp('end').notNull(),
   status: uuid('status_id').references(() => statuses.id, { onDelete: 'set null' }),
+  description: text('description'),
   workspaceId: uuid('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }).notNull(),
   order: integer('order').default(0),
   dependencies: jsonb('dependencies').default([]), // Array of task IDs

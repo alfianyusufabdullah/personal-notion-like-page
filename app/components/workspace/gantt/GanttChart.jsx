@@ -115,7 +115,7 @@ const GanttChart = ({ filteredTasks, statuses, openTaskModal, handleDeleteTask }
 
   return (
     <div className="flex flex-col h-full">
-        <div className="flex items-center gap-2 px-4 py-2 border-b border-[#E9E9E8] bg-white">
+        <div className="flex items-center justify-end gap-2 px-4 py-2 border-b border-[#E9E9E8] bg-white">
              <div className="flex bg-[#F7F7F5] p-0.5 rounded">
                 <button onClick={() => setGanttViewMode('Day')} className={`px-2 py-0.5 text-xs rounded-sm transition-all ${ganttViewMode === 'Day' ? 'bg-white shadow-sm text-[#37352F]' : 'text-[#9B9A97] hover:text-[#37352F]'}`}>Hari</button>
                 <button onClick={() => setGanttViewMode('Week')} className={`px-2 py-0.5 text-xs rounded-sm transition-all ${ganttViewMode === 'Week' ? 'bg-white shadow-sm text-[#37352F]' : 'text-[#9B9A97] hover:text-[#37352F]'}`}>Minggu</button>

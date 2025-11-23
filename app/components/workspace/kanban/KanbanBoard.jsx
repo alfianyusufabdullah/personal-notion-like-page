@@ -1,5 +1,6 @@
 import React from 'react';
 import { DragDropContext } from '@hello-pangea/dnd';
+import { Plus } from 'lucide-react';
 import KanbanColumn from './KanbanColumn';
 
 const KanbanBoard = ({ filteredTasks, statuses, openTaskModal, openStatusManager, onTaskMove }) => {
