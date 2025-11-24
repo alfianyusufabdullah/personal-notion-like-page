@@ -4,8 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
-import { cn } from '../../lib/utils';
-import './Editor.css'; // We'll create this for custom styles
+import './Editor.css';
 
 const Editor = ({ content, onChange, editable = true, placeholder = "Press '/' for commands..." }) => {
   const editor = useEditor({

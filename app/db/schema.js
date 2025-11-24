@@ -11,7 +11,7 @@ export const workspaces = pgTable('workspaces', {
 export const statuses = pgTable('statuses', {
   id: uuid('id').defaultRandom().primaryKey(),
   label: varchar('label', { length: 50 }).notNull(),
-  color: jsonb('color').notNull(), // Stores { bg, text, border }
+  color: jsonb('color').notNull(),
   order: integer('order').default(0),
   workspaceId: uuid('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }),
 });
@@ -25,6 +25,6 @@ export const tasks = pgTable('tasks', {
   description: text('description'),
   workspaceId: uuid('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }).notNull(),
   order: integer('order').default(0),
-  dependencies: jsonb('dependencies').default([]), // Array of task IDs
+  dependencies: jsonb('dependencies').default([]),
   createdAt: timestamp('created_at').defaultNow(),
 });

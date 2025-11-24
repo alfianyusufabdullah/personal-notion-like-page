@@ -26,14 +26,10 @@ export async function action({ request }) {
     const name = formData.get("name");
     const icon = formData.get("icon") || "📁";
 
-    // Get current workspaces to determine order
     const currentWorkspaces = await db.select().from(workspaces);
     const order = currentWorkspaces.length;
 
-    // Insert workspace with order
     const [newWorkspace] = await db.insert(workspaces).values({ name, icon, order }).returning();
-
-    // Create default statuses for the new workspace
     const defaultStatuses = [
       { label: "To Do", color: NOTION_COLORS[0], order: 0, workspaceId: newWorkspace.id },
       { label: "In Progress", color: NOTION_COLORS[5], order: 1, workspaceId: newWorkspace.id },
@@ -54,7 +50,6 @@ export async function action({ request }) {
   if (intent === "update_workspace_order") {
     const orderedWorkspaces = JSON.parse(formData.get("workspaces"));
 
-    // Update each workspace's order
     for (const workspace of orderedWorkspaces) {
       await db
         .update(workspaces)

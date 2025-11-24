@@ -1,15 +1,14 @@
-import React, { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import GanttTaskList from './GanttTaskList';
 import GanttTimeline from './GanttTimeline';
 
 const GanttChart = ({ filteredTasks, statuses, openTaskModal, handleDeleteTask }) => {
-  const [ganttViewMode, setGanttViewMode] = useState('Day'); // 'Day', 'Week', 'Month'
+  const [ganttViewMode, setGanttViewMode] = useState('Day');
   const [cellWidth, setCellWidth] = useState(50);
   const [hoveredTaskId, setHoveredTaskId] = useState(null);
   const timelineRef = useRef(null);
 
-  // Helpers
   const getMinDate = () => {
     if (filteredTasks.length === 0) return new Date();
     const dates = filteredTasks.map(t => new Date(t.start));
@@ -64,13 +63,13 @@ const GanttChart = ({ filteredTasks, statuses, openTaskModal, handleDeleteTask }
     const duration = getTaskDuration(task);
     let width = duration * cellWidth;
 
-    if (ganttViewMode === 'Week') { 
-        left /= 7; 
-        width /= 7; 
+    if (ganttViewMode === 'Week') {
+        left /= 7;
+        width /= 7;
     } else if (ganttViewMode === 'Month') {
         left /= 30;
         width /= 30;
-        if (width < 5) width = 5; 
+        if (width < 5) width = 5;
     }
 
     return { left, width };
@@ -79,9 +78,9 @@ const GanttChart = ({ filteredTasks, statuses, openTaskModal, handleDeleteTask }
   const calculateDependencies = () => {
     const lines = [];
     const rowHeight = 48;
-    const barHeight = 28; 
-    const barTopPadding = (rowHeight - barHeight) / 2; 
-    const sourceOffsetY = barTopPadding + barHeight; 
+    const barHeight = 28;
+    const barTopPadding = (rowHeight - barHeight) / 2;
+    const sourceOffsetY = barTopPadding + barHeight;
     const targetOffsetY = rowHeight / 2; 
 
     filteredTasks.forEach((task, index) => {
@@ -96,11 +95,9 @@ const GanttChart = ({ filteredTasks, statuses, openTaskModal, handleDeleteTask }
             const sourceTask = filteredTasks[sourceTaskIndex];
             const sourcePos = getTaskPosition(sourceTask);
             const sourceY = (sourceTaskIndex * rowHeight) + sourceOffsetY;
-            const sourceX = sourcePos.left + (sourcePos.width / 2); 
-            
+            const sourceX = sourcePos.left + (sourcePos.width / 2);
             const downGap = 8;
             const leftBuffer = ganttViewMode === 'Month' ? 5 : 10;
-            
             let path = `M ${sourceX} ${sourceY} v ${downGap} H ${targetX - leftBuffer} V ${targetY} H ${targetX}`;
             lines.push({ id: `${depId}-${task.id}`, path, sourceId: depId, targetId: task.id });
           }

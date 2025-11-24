@@ -1,14 +1,12 @@
-import React from 'react';
-
 const GanttDependencyLine = ({ line, isRelated, hoveredTaskId }) => {
-  let strokeColor = "#D3D1CB"; 
-  let markerId = "url(#arrowhead-gray)"; 
+  let strokeColor = "#D3D1CB";
+  let markerId = "url(#arrowhead-gray)";
   let zIndex = 1;
-  
-  if (hoveredTaskId === line.sourceId || hoveredTaskId === line.targetId) { 
-      strokeColor = "#2383E2"; 
-      markerId = "url(#arrowhead-active)"; 
-      zIndex = 10; 
+
+  if (hoveredTaskId === line.sourceId || hoveredTaskId === line.targetId) {
+      strokeColor = "#2383E2";
+      markerId = "url(#arrowhead-active)";
+      zIndex = 10;
   }
 
   return (

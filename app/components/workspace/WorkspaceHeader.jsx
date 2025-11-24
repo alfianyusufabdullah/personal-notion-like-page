@@ -1,19 +1,46 @@
 import React, { useState } from 'react';
-import { Sidebar as SidebarIcon, ChevronRight, Palette, ListTodo, LayoutGrid } from 'lucide-react';
+import { Palette, ListTodo, LayoutGrid, Calendar } from 'lucide-react';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import StatusManager from './StatusManager';
 import { cn } from '../../lib/utils';
 
-const WorkspaceHeader = ({ viewType, setViewType, workspaceName, openStatusManager, statuses, workspaceId }) => {
+const WorkspaceHeader = ({ viewType, setViewType, workspaceName, statuses, workspaceId, onRenameWorkspace }) => {
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [name, setName] = useState(workspaceName);
+
+  React.useEffect(() => {
+      setName(workspaceName);
+  }, [workspaceName]);
 
   return (
     <div className="flex flex-col bg-white sticky top-0 z-20">
         <header className="px-4 py-3 flex justify-between items-center">
             <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2 text-sm text-[#37352F]">
-                     <span className="font-semibold text-lg">{workspaceName}</span>
+                     {isEditing ? (
+                        <input 
+                            autoFocus
+                            className="font-semibold text-lg bg-transparent outline-none border-b border-[#37352F] min-w-[200px]"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            onBlur={() => { setIsEditing(false); onRenameWorkspace(name); }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    setIsEditing(false);
+                                    onRenameWorkspace(name);
+                                }
+                            }}
+                        />
+                     ) : (
+                        <span 
+                            onClick={() => setIsEditing(true)} 
+                            className="font-semibold text-lg cursor-pointer hover:bg-[#EFEFED] px-2 py-0.5 rounded transition-colors"
+                        >
+                            {workspaceName}
+                        </span>
+                     )}
                 </div>
             </div>
             <div className="flex items-center gap-2">
@@ -29,9 +56,11 @@ const WorkspaceHeader = ({ viewType, setViewType, workspaceName, openStatusManag
                  <button onClick={() => setViewType('GANTT')} className={cn("flex items-center gap-2 px-3 py-1.5 text-sm rounded transition-colors", viewType === 'GANTT' ? 'bg-[#EFEFED] text-[#37352F] font-medium' : 'text-[#787774] hover:bg-[#EFEFED]')}>
                      <LayoutGrid size={16} /> Timeline
                  </button>
+                 <button onClick={() => setViewType('CALENDAR')} className={cn("flex items-center gap-2 px-3 py-1.5 text-sm rounded transition-colors", viewType === 'CALENDAR' ? 'bg-[#EFEFED] text-[#37352F] font-medium' : 'text-[#787774] hover:bg-[#EFEFED]')}>
+                     <Calendar size={16} /> Calendar
+                 </button>
               </div>
               <div id="header-actions" className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-                   {/* View specific actions will be injected here or handled in parent */}
               </div>
         </div>
 

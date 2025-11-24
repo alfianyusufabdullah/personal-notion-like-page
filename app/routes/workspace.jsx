@@ -1,17 +1,17 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useLoaderData, useFetcher, useParams } from 'react-router';
 import { db } from '../db';
 import { tasks, statuses, workspaces } from '../db/schema';
-import { eq, and, asc, inArray } from 'drizzle-orm';
+import { eq, asc, inArray } from 'drizzle-orm';
 import WorkspaceHeader from '../components/workspace/WorkspaceHeader';
 import KanbanBoard from '../components/workspace/kanban/KanbanBoard';
 import GanttChart from '../components/workspace/gantt/GanttChart';
+import CalendarView from '../components/workspace/calendar/CalendarView';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import DateRangePicker from '../components/ui/DateRangePicker';
 import Editor from '../components/ui/Editor';
-import { ChevronDown, Calendar, CheckCircle2, Link as LinkIcon, AlignLeft, ArrowRight, Trash2 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { Calendar, CheckCircle2, Link as LinkIcon, AlignLeft, Trash2 } from 'lucide-react';
 
 export async function loader({ params }) {
   const workspaceId = params.workspaceId;
@@ -73,14 +73,12 @@ export async function action({ request, params }) {
       for (const s of newStatuses) {
           const existing = await db.select().from(statuses).where(eq(statuses.id, s.id));
           if (existing.length > 0) {
-              // Update existing status
               await db.update(statuses).set({
                   label: s.label,
                   color: s.color,
                   order: s.order
               }).where(eq(statuses.id, s.id));
           } else if (!s.id.startsWith('temp-')) {
-              // Insert new status (only if it's not a temp ID)
               await db.insert(statuses).values({
                   id: s.id,
                   label: s.label,
@@ -91,7 +89,6 @@ export async function action({ request, params }) {
           }
       }
 
-      // Get all current statuses to identify ones to delete
       const currentStatuses = await db.select().from(statuses).where(eq(statuses.workspaceId, workspaceId));
       const newIds = newStatuses.filter(s => !s.id.startsWith('temp-')).map(s => s.id);
       const idsToDelete = currentStatuses.filter(s => !newIds.includes(s.id)).map(s => s.id);
@@ -162,12 +159,10 @@ export default function Workspace() {
           setDescription(task?.description || '');
           setIsTaskModalOpen(true);
       } else {
-          // Create immediately
           const formData = new FormData();
           formData.append("intent", "create_task");
           formData.append("name", "Untitled");
           if (statusId) formData.append("status", statusId);
-          // Default dates are handled in action if missing, or we can send them
           formData.append("start", new Date().toISOString());
           formData.append("end", new Date().toISOString());
           
@@ -191,14 +186,9 @@ export default function Workspace() {
               end: range.to 
           });
       } else if (range?.from) {
-           // Optionally update just start, or wait for both. 
-           // Notion usually updates immediately. Let's update start, and keep end as null or same?
-           // For simplicity and safety with DB constraints, we might wait for both or set end=start if single day.
-           // Let's assume we wait for a complete range or at least 'from'.
-           // If 'to' is undefined, it might mean single day selection.
            handleUpdateTask({
                start: range.from,
-               end: range.to || range.from // Default to single day if no end selected yet
+               end: range.to || range.from
            });
       }
   };
@@ -232,7 +222,6 @@ export default function Workspace() {
 
   return (
     <div className="flex flex-col h-full">
-        {/* ... (Header and Board/Gantt remain same) */}
         <WorkspaceHeader 
             viewType={viewType} 
             setViewType={setViewType} 
@@ -257,6 +246,12 @@ export default function Workspace() {
                     openTaskModal={openTaskModal} 
                     handleDeleteTask={handleDeleteTask}
                 />
+            ) : viewType === 'CALENDAR' ? (
+                <CalendarView 
+                    tasks={filteredTasks}
+                    statuses={statuses}
+                    openTaskModal={openTaskModal}
+                />
             ) : (
                 <KanbanBoard 
                     filteredTasks={filteredTasks} 
@@ -275,7 +270,6 @@ export default function Workspace() {
 
         <Modal isOpen={isTaskModalOpen} onClose={() => setIsTaskModalOpen(false)} title={null} className="max-w-5xl h-[90vh]">
             <div className="flex flex-col h-full px-8 py-4">
-                {/* Title Section */}
                 <div className="mb-8 group flex items-start justify-between gap-4">
                     <input 
                         name="name" 
@@ -294,10 +288,8 @@ export default function Workspace() {
                         <Trash2 size={20} />
                     </button>
                 </div>
-                
-                {/* Properties Section - Notion Style (Vertical List) */}
+
                 <div className="space-y-1 mb-8 max-w-3xl">
-                    {/* Status Property */}
                     <div className="flex items-center min-h-[34px] group">
                         <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
                             <div className="flex items-center justify-center w-5 h-5">
@@ -336,7 +328,6 @@ export default function Workspace() {
                         </div>
                     </div>
 
-                     {/* Dependencies Property */}
                      <div className="flex items-center min-h-[34px] group">
                         <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
                             <div className="flex items-center justify-center w-5 h-5">
@@ -360,10 +351,8 @@ export default function Workspace() {
                     </div>
                 </div>
 
-                {/* Divider */}
                 <div className="h-px bg-[#E9E9E8] mb-8 w-full" />
 
-                {/* Description Area */}
                 <div className="flex-1 flex flex-col min-h-0">
                      <div className="flex items-center gap-2 text-[#37352F] font-semibold mb-4 text-lg">
                         <AlignLeft size={20} />

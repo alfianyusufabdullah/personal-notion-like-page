@@ -1,9 +1,9 @@
 import { Droppable } from '@hello-pangea/dnd';
-import { Plus, Settings } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import KanbanCard from './KanbanCard';
 import { cn } from '../../../lib/utils';
 
-const KanbanColumn = ({ status, tasks, openTaskModal, openStatusManager }) => {
+const KanbanColumn = ({ status, tasks, openTaskModal }) => {
   return (
     <div className="flex flex-col w-[260px] rounded-sm transition-colors duration-200 h-full flex-shrink-0">
         <div className="p-2 flex justify-between items-center mb-1">
@@ -14,7 +14,6 @@ const KanbanColumn = ({ status, tasks, openTaskModal, openStatusManager }) => {
             </div>
             <div className="flex items-center gap-1">
                 <button onClick={() => openTaskModal(null, status.id)} className="text-[#9B9A97] hover:text-[#37352F]"><Plus size={14}/></button>
-                <button onClick={openStatusManager} className="text-[#9B9A97] hover:text-[#37352F]" title="Edit Status"><Settings size={14}/></button>
             </div>
         </div>
         

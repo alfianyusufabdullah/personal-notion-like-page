@@ -1,4 +1,3 @@
-import React from 'react';
 import GanttDependencyLine from './GanttDependencyLine';
 import { cn } from '../../../lib/utils';
 
@@ -16,9 +15,6 @@ const GanttTimeline = ({
     timelineRef,
     statuses
 }) => {
-  // const { statuses } = useWorkspace();
-
-  // Generate header based on View Mode
   let headerDates = [];
   let scaleDivisor = 1;
 

@@ -10,7 +10,6 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
   const navigate = useNavigate();
   const fetcher = useFetcher();
 
-  // Modal state for workspace
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleWorkspaceClick = (id) => {
@@ -43,13 +42,10 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
 
-    // Create ordered workspace data for backend
     const orderedWorkspaces = items.map((workspace, index) => ({
       id: workspace.id,
       order: index
     }));
-
-    // Send order update to backend
     const formData = new FormData();
     formData.append("intent", "update_workspace_order");
     formData.append("workspaces", JSON.stringify(orderedWorkspaces));

@@ -15,16 +15,16 @@ const StatusManager = ({ statuses, onClose, workspaceId }) => {
 
   const updateColor = (id, colorObj) => {
       setLocalStatuses(prev => prev.map(s => s.id === id ? { ...s, color: colorObj } : s));
-      setOpenColorPicker(null); // Close picker after selection
+      setOpenColorPicker(null);
   };
 
   const addStatus = () => {
       const newStatus = {
-          id: crypto.randomUUID(), // Generate proper UUID
+          id: crypto.randomUUID(),
           label: 'New Status',
           color: NOTION_COLORS[0],
           order: localStatuses.length,
-          workspaceId: workspaceId // Include workspaceId
+          workspaceId: workspaceId
       };
       setLocalStatuses([...localStatuses, newStatus]);
   };
@@ -38,7 +38,6 @@ const StatusManager = ({ statuses, onClose, workspaceId }) => {
   };
 
   const saveChanges = () => {
-      // Reorder statuses with proper order values
       const orderedStatuses = localStatuses.map((status, index) => ({
           ...status,
           order: index
