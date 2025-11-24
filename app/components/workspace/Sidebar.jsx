@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Plus, Settings, GripVertical, Trash2 } from 'lucide-react';
+import { Plus, Settings, GripVertical, Trash2 } from 'lucide-react';
 import { useNavigate, useFetcher } from 'react-router';
 import { cn } from '../../lib/utils';
 import Modal from '../ui/Modal';
@@ -118,12 +118,7 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
               </button>
           </div>
 
-          <div className="p-2 border-t border-[#E9E9E8] space-y-0.5">
-              <div className="flex items-center gap-2 px-2 py-1.5 rounded-[4px] cursor-pointer text-sm text-[#6B6B6B] hover:bg-[#EFEFED]">
-                  <Settings size={16} />
-                  <span>Settings</span>
-              </div>
-          </div>
+
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="New Workspace">

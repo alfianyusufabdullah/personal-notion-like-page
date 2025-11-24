@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trash2, ChevronDown } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useFetcher } from 'react-router';
 import Button from '../ui/Button';
 import { NOTION_COLORS } from '../../lib/constants';

@@ -1,16 +1,16 @@
-import React, { useState } from 'react';
-import { Palette, ListTodo, LayoutGrid, Calendar } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Palette, ListTodo, LayoutGrid, Calendar, Settings } from 'lucide-react';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import StatusManager from './StatusManager';
 import { cn } from '../../lib/utils';
 
 const WorkspaceHeader = ({ viewType, setViewType, workspaceName, statuses, workspaceId, onRenameWorkspace }) => {
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(workspaceName);
 
-  React.useEffect(() => {
+  useEffect(() => {
       setName(workspaceName);
   }, [workspaceName]);
 
@@ -44,7 +44,7 @@ const WorkspaceHeader = ({ viewType, setViewType, workspaceName, statuses, works
                 </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={() => setIsStatusModalOpen(true)}><Palette size={16}/> Status</Button>
+              <Button variant="ghost" onClick={() => setIsSettingsModalOpen(true)}><Settings size={16}/> Settings</Button>
             </div>
         </header>
 
@@ -61,11 +61,21 @@ const WorkspaceHeader = ({ viewType, setViewType, workspaceName, statuses, works
                  </button>
               </div>
               <div id="header-actions" className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+                   {/* View specific actions will be injected here or handled in parent */}
               </div>
         </div>
 
-        <Modal isOpen={isStatusModalOpen} onClose={() => setIsStatusModalOpen(false)} title="Kelola Status / Prioritas">
-            <StatusManager statuses={statuses} workspaceId={workspaceId} onClose={() => setIsStatusModalOpen(false)} />
+        <Modal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} title="Workspace Settings" className="max-w-2xl">
+            <div className="flex flex-col gap-6 p-1">
+                <div>
+                    <h3 className="text-sm font-semibold text-[#37352F] mb-4 flex items-center gap-2">
+                        <Palette size={16} /> Statuses & Priorities
+                    </h3>
+                    <div className="bg-[#F7F7F5] p-4 rounded-lg border border-[#E9E9E8]">
+                        <StatusManager statuses={statuses} workspaceId={workspaceId} onClose={() => setIsSettingsModalOpen(false)} />
+                    </div>
+                </div>
+            </div>
         </Modal>
     </div>
   );
