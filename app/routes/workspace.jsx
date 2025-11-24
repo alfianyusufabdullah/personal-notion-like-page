@@ -10,7 +10,7 @@ import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import DatePicker from '../components/ui/DatePicker';
 import Editor from '../components/ui/Editor';
-import { ChevronDown, Calendar, CheckCircle2, Link as LinkIcon, AlignLeft } from 'lucide-react';
+import { ChevronDown, Calendar, CheckCircle2, Link as LinkIcon, AlignLeft, ArrowRight } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export async function loader({ params }) {
@@ -29,20 +29,21 @@ export async function action({ request, params }) {
   const workspaceId = params.workspaceId;
 
   if (intent === "create_task") {
-    const name = formData.get("name");
-    const start = new Date(formData.get("start"));
-    const end = new Date(formData.get("end"));
+    const name = formData.get("name") || "Untitled";
+    const start = formData.get("start") ? new Date(formData.get("start")) : new Date();
+    const end = formData.get("end") ? new Date(formData.get("end")) : new Date();
     const status = formData.get("status");
-    const description = formData.get("description");
+    const description = formData.get("description") || "";
     const dependencies = formData.get("dependencies") ? [formData.get("dependencies")] : [];
     
     const existingTasks = await db.select().from(tasks).where(eq(tasks.workspaceId, workspaceId));
     const order = existingTasks.length;
 
-    await db.insert(tasks).values({
+    const result = await db.insert(tasks).values({
       name, start, end, status, description, workspaceId, order, dependencies
-    });
-    return null;
+    }).returning({ insertedId: tasks.id });
+    
+    return { newTaskId: result[0].insertedId };
   }
 
   if (intent === "update_task") {
@@ -116,35 +117,71 @@ export default function Workspace() {
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
   const [description, setDescription] = useState('');
+  
+  // Refs for debouncing
+  const nameDebounceRef = React.useRef(null);
+  const descDebounceRef = React.useRef(null);
 
   const filteredTasks = initialTasks; 
 
+  // Watch for new task creation to open modal
+  React.useEffect(() => {
+    if (fetcher.data?.newTaskId) {
+        const newTask = initialTasks.find(t => t.id === fetcher.data.newTaskId);
+        if (newTask) {
+            setEditingTask(newTask);
+            setStartDate(new Date(newTask.start));
+            setEndDate(new Date(newTask.end));
+            setDescription(newTask.description || '');
+            setIsTaskModalOpen(true);
+        }
+    }
+  }, [fetcher.data, initialTasks]);
+
   const openTaskModal = (task = null, statusId = null) => {
-      setEditingTask(task);
-      setPreselectedStatus(statusId);
-      setStartDate(task ? new Date(task.start) : new Date());
-      setEndDate(task ? new Date(task.end) : new Date());
-      setDescription(task?.description || '');
-      setIsTaskModalOpen(true);
+      if (task) {
+          setEditingTask(task);
+          setPreselectedStatus(statusId);
+          setStartDate(task ? new Date(task.start) : new Date());
+          setEndDate(task ? new Date(task.end) : new Date());
+          setDescription(task?.description || '');
+          setIsTaskModalOpen(true);
+      } else {
+          // Create immediately
+          const formData = new FormData();
+          formData.append("intent", "create_task");
+          formData.append("name", "Untitled");
+          if (statusId) formData.append("status", statusId);
+          // Default dates are handled in action if missing, or we can send them
+          formData.append("start", new Date().toISOString());
+          formData.append("end", new Date().toISOString());
+          
+          fetcher.submit(formData, { method: "post" });
+      }
   };
 
-  const handleSaveTask = (e) => {
-    e.preventDefault();
-    const formData = new FormData(e.target);
-    formData.append("description", description);
-    
-    if (editingTask) {
-        formData.append("intent", "update_task");
-        formData.append("id", editingTask.id);
-    } else {
-        formData.append("intent", "create_task");
-    }
+  const handleUpdateTask = (updates) => {
+      if (!editingTask) return;
+      fetcher.submit(
+          { intent: "update_task", id: editingTask.id, ...updates }, 
+          { method: "post" }
+      );
+  };
 
-    fetcher.submit(formData, { method: "post" });
-    
-    setIsTaskModalOpen(false);
-    setEditingTask(null);
-    setPreselectedStatus(null);
+  const handleNameChange = (e) => {
+      const val = e.target.value;
+      if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
+      nameDebounceRef.current = setTimeout(() => {
+          handleUpdateTask({ name: val });
+      }, 500);
+  };
+
+  const handleDescriptionChange = (content) => {
+      setDescription(content);
+      if (descDebounceRef.current) clearTimeout(descDebounceRef.current);
+      descDebounceRef.current = setTimeout(() => {
+          handleUpdateTask({ description: content });
+      }, 1000);
   };
 
   const handleDeleteTask = (taskId) => {
@@ -194,67 +231,98 @@ export default function Workspace() {
             )
         )}
 
-        <Modal isOpen={isTaskModalOpen} onClose={() => setIsTaskModalOpen(false)} title={null}>
-            <form onSubmit={handleSaveTask} className="flex flex-col h-full">
-                <div className="mb-6">
+        <Modal isOpen={isTaskModalOpen} onClose={() => setIsTaskModalOpen(false)} title={null} className="max-w-5xl h-[90vh]">
+            <div className="flex flex-col h-full px-8 py-4">
+                {/* Title Section */}
+                <div className="mb-8 group">
                     <input 
                         name="name" 
                         required 
                         defaultValue={editingTask?.name} 
-                        className="w-full text-3xl font-bold text-[#37352F] placeholder-[#9B9A97] border-none outline-none bg-transparent" 
-                        placeholder="Nama tugas..." 
+                        onChange={handleNameChange}
+                        className="w-full text-5xl font-bold text-[#37352F] placeholder-[#9B9A97] border-none outline-none bg-transparent leading-tight" 
+                        placeholder="Untitled" 
+                        autoFocus
                     />
                 </div>
                 
-                <div className="space-y-1 mb-6">
+                {/* Properties Section - Notion Style (Vertical List) */}
+                <div className="space-y-1 mb-8 max-w-3xl">
                     {/* Status Property */}
-                    <div className="flex items-center h-8">
-                        <div className="w-32 flex items-center gap-2 text-[#9B9A97] text-sm">
-                            <CheckCircle2 size={16} />
+                    <div className="flex items-center min-h-[34px] group">
+                        <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
+                            <div className="flex items-center justify-center w-5 h-5">
+                                <CheckCircle2 size={16} />
+                            </div>
                             <span>Status</span>
                         </div>
                         <div className="flex-1">
                              <div className="relative inline-block">
-                                <select name="status" className="appearance-none bg-[#EFEFED] hover:bg-[#E3E2E0] px-2 py-1 rounded text-sm text-[#37352F] cursor-pointer outline-none pr-6 transition-colors" defaultValue={editingTask?.status || preselectedStatus || statuses[0]?.id}>
+                                <select 
+                                    name="status" 
+                                    className="appearance-none bg-[#EFEFED] hover:bg-[#E3E2E0] px-2 py-1 rounded text-sm text-[#37352F] cursor-pointer outline-none transition-colors min-w-[120px]" 
+                                    defaultValue={editingTask?.status || preselectedStatus || statuses[0]?.id}
+                                    onChange={(e) => handleUpdateTask({ status: e.target.value })}
+                                >
                                 {statuses.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
                                 </select>
-                                <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#9B9A97] pointer-events-none" size={12}/>
                             </div>
                         </div>
                     </div>
 
                     {/* Start Date Property */}
-                    <div className="flex items-center h-8">
-                        <div className="w-32 flex items-center gap-2 text-[#9B9A97] text-sm">
-                            <Calendar size={16} />
-                            <span>Mulai</span>
+                    <div className="flex items-center min-h-[34px] group">
+                        <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
+                            <div className="flex items-center justify-center w-5 h-5">
+                                <Calendar size={16} />
+                            </div>
+                            <span>Start Date</span>
                         </div>
                         <div className="flex-1">
-                            <DatePicker date={startDate} onSelect={setStartDate} name="start" className="w-fit" />
+                            <DatePicker 
+                                date={startDate} 
+                                onSelect={(date) => { setStartDate(date); handleUpdateTask({ start: date }); }} 
+                                name="start" 
+                                className="w-fit hover:bg-[#EFEFED] px-2 py-1 rounded transition-colors text-sm text-[#37352F]" 
+                            />
                         </div>
                     </div>
 
                     {/* End Date Property */}
-                    <div className="flex items-center h-8">
-                        <div className="w-32 flex items-center gap-2 text-[#9B9A97] text-sm">
-                            <Calendar size={16} />
-                            <span>Selesai</span>
+                    <div className="flex items-center min-h-[34px] group">
+                        <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
+                            <div className="flex items-center justify-center w-5 h-5">
+                                <Calendar size={16} />
+                            </div>
+                            <span>End Date</span>
                         </div>
                         <div className="flex-1">
-                            <DatePicker date={endDate} onSelect={setEndDate} name="end" className="w-fit" />
+                            <DatePicker 
+                                date={endDate} 
+                                onSelect={(date) => { setEndDate(date); handleUpdateTask({ end: date }); }} 
+                                name="end" 
+                                className="w-fit hover:bg-[#EFEFED] px-2 py-1 rounded transition-colors text-sm text-[#37352F]" 
+                            />
                         </div>
                     </div>
 
                      {/* Dependencies Property */}
-                     <div className="flex items-center h-8">
-                        <div className="w-32 flex items-center gap-2 text-[#9B9A97] text-sm">
-                            <LinkIcon size={16} />
+                     <div className="flex items-center min-h-[34px] group">
+                        <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
+                            <div className="flex items-center justify-center w-5 h-5">
+                                <LinkIcon size={16} />
+                            </div>
                             <span>Dependency</span>
                         </div>
                         <div className="flex-1">
-                             <div className="relative inline-block w-full max-w-[200px]">
-                                <select name="dependencies" className="w-full appearance-none bg-transparent hover:bg-[#EFEFED] px-2 py-1 rounded text-sm text-[#37352F] cursor-pointer outline-none transition-colors" defaultValue={editingTask?.dependencies?.[0] || ""}>
-                                    <option value="">(Kosong)</option>
+                             <div className="relative inline-block w-full max-w-[300px]">
+                                <select 
+                                    name="dependencies" 
+                                    className="w-full appearance-none bg-transparent hover:bg-[#EFEFED] px-2 py-1 rounded text-sm text-[#37352F] cursor-pointer outline-none transition-colors truncate" 
+                                    defaultValue={editingTask?.dependencies?.[0] || ""}
+                                    onChange={(e) => handleUpdateTask({ dependencies: e.target.value })}
+                                >
+                                    <option value="">(Empty)</option>
                                     {filteredTasks.filter(t => t.id !== editingTask?.id).map(t => (<option key={t.id} value={t.id}>{t.name}</option>))}
                                 </select>
                             </div>
@@ -262,21 +330,20 @@ export default function Workspace() {
                     </div>
                 </div>
 
-                <div className="border-t border-[#E9E9E8] pt-6 flex-1 flex flex-col min-h-0">
-                     <div className="flex items-center gap-2 text-[#37352F] font-semibold mb-2">
-                        <AlignLeft size={18} />
-                        <span>Keterangan</span>
-                     </div>
-                     <div className="flex-1 overflow-y-auto min-h-[200px] -mx-4 px-4">
-                        <Editor content={description} onChange={setDescription} placeholder="Tulis deskripsi, tekan '/' untuk command..." />
-                     </div>
-                </div>
+                {/* Divider */}
+                <div className="h-px bg-[#E9E9E8] mb-8 w-full" />
 
-                <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-[#E9E9E8] sticky bottom-0 bg-white">
-                    <Button variant="ghost" onClick={(e) => { e.preventDefault(); setIsTaskModalOpen(false); }}>Batal</Button>
-                    <Button variant="primary" type="submit">Selesai</Button>
+                {/* Description Area */}
+                <div className="flex-1 flex flex-col min-h-0">
+                     <div className="flex items-center gap-2 text-[#37352F] font-semibold mb-4 text-lg">
+                        <AlignLeft size={20} />
+                        <span>Description</span>
+                     </div>
+                     <div className="flex-1 -mx-2 px-2">
+                        <Editor content={description} onChange={handleDescriptionChange} placeholder="Press '/' for commands..." />
+                     </div>
                 </div>
-            </form>
+            </div>
         </Modal>
     </div>
   );
