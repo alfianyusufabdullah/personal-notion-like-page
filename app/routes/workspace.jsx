@@ -8,9 +8,9 @@ import KanbanBoard from '../components/workspace/kanban/KanbanBoard';
 import GanttChart from '../components/workspace/gantt/GanttChart';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
-import DatePicker from '../components/ui/DatePicker';
+import DateRangePicker from '../components/ui/DateRangePicker';
 import Editor from '../components/ui/Editor';
-import { ChevronDown, Calendar, CheckCircle2, Link as LinkIcon, AlignLeft, ArrowRight } from 'lucide-react';
+import { ChevronDown, Calendar, CheckCircle2, Link as LinkIcon, AlignLeft, ArrowRight, Trash2 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export async function loader({ params }) {
@@ -103,7 +103,19 @@ export async function action({ request, params }) {
       return null;
   }
 
+  if (intent === "update_workspace") {
+      const name = formData.get("name");
+      await db.update(workspaces).set({ name }).where(eq(workspaces.id, workspaceId));
+      return null;
+  }
+
   return null;
+}
+
+export function meta() {
+    return [{
+        title: "Workspace",
+    }];
 }
 
 export default function Workspace() {
@@ -114,8 +126,7 @@ export default function Workspace() {
   const [editingTask, setEditingTask] = useState(null);
   const [preselectedStatus, setPreselectedStatus] = useState(null);
   
-  const [startDate, setStartDate] = useState(new Date());
-  const [endDate, setEndDate] = useState(new Date());
+  const [dateRange, setDateRange] = useState({ from: new Date(), to: new Date() });
   const [description, setDescription] = useState('');
   
   // Refs for debouncing
@@ -130,8 +141,10 @@ export default function Workspace() {
         const newTask = initialTasks.find(t => t.id === fetcher.data.newTaskId);
         if (newTask) {
             setEditingTask(newTask);
-            setStartDate(new Date(newTask.start));
-            setEndDate(new Date(newTask.end));
+            setDateRange({ 
+                from: new Date(newTask.start), 
+                to: new Date(newTask.end) 
+            });
             setDescription(newTask.description || '');
             setIsTaskModalOpen(true);
         }
@@ -142,8 +155,10 @@ export default function Workspace() {
       if (task) {
           setEditingTask(task);
           setPreselectedStatus(statusId);
-          setStartDate(task ? new Date(task.start) : new Date());
-          setEndDate(task ? new Date(task.end) : new Date());
+          setDateRange({ 
+              from: task ? new Date(task.start) : new Date(), 
+              to: task ? new Date(task.end) : new Date() 
+          });
           setDescription(task?.description || '');
           setIsTaskModalOpen(true);
       } else {
@@ -168,6 +183,26 @@ export default function Workspace() {
       );
   };
 
+  const handleDateRangeSelect = (range) => {
+      setDateRange(range);
+      if (range?.from && range?.to) {
+          handleUpdateTask({ 
+              start: range.from, 
+              end: range.to 
+          });
+      } else if (range?.from) {
+           // Optionally update just start, or wait for both. 
+           // Notion usually updates immediately. Let's update start, and keep end as null or same?
+           // For simplicity and safety with DB constraints, we might wait for both or set end=start if single day.
+           // Let's assume we wait for a complete range or at least 'from'.
+           // If 'to' is undefined, it might mean single day selection.
+           handleUpdateTask({
+               start: range.from,
+               end: range.to || range.from // Default to single day if no end selected yet
+           });
+      }
+  };
+
   const handleNameChange = (e) => {
       const val = e.target.value;
       if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
@@ -185,13 +220,19 @@ export default function Workspace() {
   };
 
   const handleDeleteTask = (taskId) => {
-      if(confirm("Hapus tugas ini?")) {
+      if(confirm("Delete this task?")) {
           fetcher.submit({ intent: "delete_task", id: taskId }, { method: "post" });
+          setIsTaskModalOpen(false);
       }
+  }
+
+  const handleRenameWorkspace = (newName) => {
+      fetcher.submit({ intent: "update_workspace", name: newName }, { method: "post" });
   }
 
   return (
     <div className="flex flex-col h-full">
+        {/* ... (Header and Board/Gantt remain same) */}
         <WorkspaceHeader 
             viewType={viewType} 
             setViewType={setViewType} 
@@ -199,13 +240,14 @@ export default function Workspace() {
             statuses={statuses}
             workspaceId={workspace?.id}
             openStatusManager={() => {}} 
+            onRenameWorkspace={handleRenameWorkspace}
         />
         
         {filteredTasks.length === 0 && !isTaskModalOpen ? (
             <div className="flex-1 flex flex-col items-center justify-center text-[#9B9A97]">
                 <div className="text-4xl mb-2">📭</div>
-                <p>Belum ada tugas di workspace ini.</p>
-                <Button variant="ghost" onClick={() => openTaskModal()} className="mt-2">Buat Tugas Pertama</Button>
+                <p>No tasks in this workspace yet.</p>
+                <Button variant="ghost" onClick={() => openTaskModal()} className="mt-2">Create First Task</Button>
             </div>
         ) : (
             viewType === 'GANTT' ? (
@@ -234,7 +276,7 @@ export default function Workspace() {
         <Modal isOpen={isTaskModalOpen} onClose={() => setIsTaskModalOpen(false)} title={null} className="max-w-5xl h-[90vh]">
             <div className="flex flex-col h-full px-8 py-4">
                 {/* Title Section */}
-                <div className="mb-8 group">
+                <div className="mb-8 group flex items-start justify-between gap-4">
                     <input 
                         name="name" 
                         required 
@@ -244,6 +286,13 @@ export default function Workspace() {
                         placeholder="Untitled" 
                         autoFocus
                     />
+                    <button 
+                        onClick={() => handleDeleteTask(editingTask?.id)}
+                        className="p-2 text-[#9B9A97] hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                        title="Delete task"
+                    >
+                        <Trash2 size={20} />
+                    </button>
                 </div>
                 
                 {/* Properties Section - Notion Style (Vertical List) */}
@@ -270,38 +319,19 @@ export default function Workspace() {
                         </div>
                     </div>
 
-                    {/* Start Date Property */}
+                    {/* Date Property (Combined) */}
                     <div className="flex items-center min-h-[34px] group">
                         <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
                             <div className="flex items-center justify-center w-5 h-5">
                                 <Calendar size={16} />
                             </div>
-                            <span>Start Date</span>
+                            <span>Date</span>
                         </div>
                         <div className="flex-1">
-                            <DatePicker 
-                                date={startDate} 
-                                onSelect={(date) => { setStartDate(date); handleUpdateTask({ start: date }); }} 
-                                name="start" 
-                                className="w-fit hover:bg-[#EFEFED] px-2 py-1 rounded transition-colors text-sm text-[#37352F]" 
-                            />
-                        </div>
-                    </div>
-
-                    {/* End Date Property */}
-                    <div className="flex items-center min-h-[34px] group">
-                        <div className="w-[160px] flex items-center gap-2 text-[#9B9A97] text-sm">
-                            <div className="flex items-center justify-center w-5 h-5">
-                                <Calendar size={16} />
-                            </div>
-                            <span>End Date</span>
-                        </div>
-                        <div className="flex-1">
-                            <DatePicker 
-                                date={endDate} 
-                                onSelect={(date) => { setEndDate(date); handleUpdateTask({ end: date }); }} 
-                                name="end" 
-                                className="w-fit hover:bg-[#EFEFED] px-2 py-1 rounded transition-colors text-sm text-[#37352F]" 
+                            <DateRangePicker 
+                                dateRange={dateRange} 
+                                onSelect={handleDateRangeSelect} 
+                                className="w-fit" 
                             />
                         </div>
                     </div>

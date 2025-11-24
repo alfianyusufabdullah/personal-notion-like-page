@@ -49,7 +49,7 @@ Project Management Tools is a comprehensive task and workspace management system
 
 #### 🎨 **User Interface**
 - **Notion-Inspired Design**: Clean, minimalist interface aesthetic
-- **Indonesian Localization**: Complete Bahasa Indonesia language support
+- **English Localization**: Complete English language support
 - **Responsive Design**: Optimized for desktop and tablet use
 - **Color System**: Consistent color palette inspired by Notion
 - **Modal Interactions**: Modern modal dialogs for forms and confirmations
@@ -219,16 +219,16 @@ DB_NAME=project_mgmt
 ### Creating Your First Workspace
 
 1. **Launch the Application**: Open the app in your browser
-2. **Create Workspace**: Click "Buat Workspace Baru" on the welcome screen
+2. **Create Workspace**: Click "Create New Workspace" on the welcome screen
 3. **Enter Details**:
-   - Workspace name (e.g., "Pekerjaan Kantor")
+   - Workspace name (e.g., "Office Work")
    - Choose an emoji icon (default: 📁)
 4. **Start Managing**: Begin creating tasks and organizing your workflow
 
 ### Managing Tasks
 
 #### In Kanban View:
-- **Create Tasks**: Click any column's "Buat Tugas" button
+- **Create Tasks**: Click any column's "New" button
 - **Move Tasks**: Drag cards between status columns
 - **Edit Tasks**: Click on task cards to edit details
 - **Delete Tasks**: Use the delete option with confirmation

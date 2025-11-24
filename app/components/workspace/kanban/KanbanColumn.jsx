@@ -1,4 +1,3 @@
-import React from 'react';
 import { Droppable } from '@hello-pangea/dnd';
 import { Plus, Settings } from 'lucide-react';
 import KanbanCard from './KanbanCard';
@@ -26,7 +25,7 @@ const KanbanColumn = ({ status, tasks, openTaskModal, openStatusManager }) => {
                     {...provided.droppableProps}
                     className={cn(
                         "flex-1 overflow-y-auto px-2 pb-4 space-y-2 custom-scrollbar rounded-sm min-h-[150px]",
-                        snapshot.isDraggingOver ? 'bg-[#EFEFED]/50' : 'bg-[#F7F7F5]/50'
+                        snapshot.isDraggingOver ? 'bg-[#EFEFED]/50' : 'bg-transparent'
                     )}
                 >
                     {tasks.map((task, index) => (
@@ -35,7 +34,7 @@ const KanbanColumn = ({ status, tasks, openTaskModal, openStatusManager }) => {
                     {provided.placeholder}
                     
                     <button onClick={() => openTaskModal(null, status.id)} className="flex items-center gap-2 text-xs text-[#9B9A97] hover:text-[#37352F] p-1 mt-1 transition-colors w-full text-left">
-                        <Plus size={12} /> Baru
+                        <Plus size={12} /> New
                     </button>
                 </div>
             )}

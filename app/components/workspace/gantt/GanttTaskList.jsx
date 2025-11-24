@@ -1,4 +1,3 @@
-import React from 'react';
 import { Edit2, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 
@@ -32,7 +31,7 @@ const GanttTaskList = ({ tasks, rowHeight, hoveredTaskId, setHoveredTaskId, open
             style={{ height: rowHeight }}
             onClick={() => openTaskModal()}
         >
-           + Baru
+           + New
         </div>
       </div>
     </div>

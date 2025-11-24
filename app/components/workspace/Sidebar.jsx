@@ -19,7 +19,7 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
 
   const handleDelete = (e, id) => {
     e.stopPropagation();
-    if (confirm('Hapus workspace ini? Semua tugas di dalamnya akan hilang.')) {
+    if (confirm('Delete this workspace? All tasks in it will be deleted.')) {
         fetcher.submit({ intent: "delete_workspace", id }, { method: "post", action: "/" });
         if (activeWorkspaceId === id) navigate('/');
     }
@@ -65,15 +65,7 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
           isOpen ? 'w-60' : 'w-0 overflow-hidden'
         )}
       >
-          <div className="p-3 mb-2">
-             <div className="flex items-center gap-2 px-2 py-1 hover:bg-[#EFEFED] rounded cursor-pointer transition-colors text-[#37352F]">
-                 <div className="w-5 h-5 bg-[#E3E2E0] rounded flex items-center justify-center text-xs font-bold">U</div>
-                 <span className="text-sm font-medium truncate">User's Notion</span>
-                 <ChevronDown size={14} className="text-[#9B9A97] ml-auto"/>
-             </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-2 space-y-0.5 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto px-2 py-6 space-y-0.5 custom-scrollbar">
               <div className="px-2 py-1 text-xs font-semibold text-[#9B9A97] mb-1">WORKSPACES</div>
               <DragDropContext onDragEnd={handleDragEnd}>
                   <Droppable droppableId="workspaces">
@@ -126,7 +118,7 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
                   className="flex items-center gap-2 px-2 py-1.5 rounded-[4px] cursor-pointer text-sm text-[#9B9A97] hover:bg-[#EFEFED] w-full mt-2"
               >
                   <Plus size={16} />
-                  <span>Tambah Workspace</span>
+                  <span>Add Workspace</span>
               </button>
           </div>
 
@@ -138,19 +130,19 @@ const Sidebar = ({ isOpen, setIsOpen, workspaces, activeWorkspaceId }) => {
           </div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Workspace Baru">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="New Workspace">
           <form onSubmit={handleSave} className="flex flex-col gap-5">
                 <input type="hidden" name="intent" value="create_workspace" />
                 <div>
-                    <label className="block text-xs font-semibold text-[#9B9A97] uppercase tracking-wider mb-1">Nama Workspace</label>
-                    <input name="name" required className="w-full bg-[#F7F7F5] border-none rounded px-3 py-2 text-sm focus:ring-1 focus:ring-[#2383E2] outline-none" placeholder="Contoh: Pekerjaan Kantor..." />
+                    <label className="block text-xs font-semibold text-[#9B9A97] uppercase tracking-wider mb-1">Workspace Name</label>
+                    <input name="name" required className="w-full bg-[#F7F7F5] border-none rounded px-3 py-2 text-sm focus:ring-1 focus:ring-[#2383E2] outline-none" placeholder="e.g., Office Work..." />
                 </div>
                 <div>
-                    <label className="block text-xs font-semibold text-[#9B9A97] uppercase tracking-wider mb-1">Ikon</label>
-                    <input name="icon" defaultValue="📁" className="w-full bg-[#F7F7F5] border-none rounded px-3 py-2 text-sm focus:ring-1 focus:ring-[#2383E2] outline-none" placeholder="Pilih emoji..." />
+                    <label className="block text-xs font-semibold text-[#9B9A97] uppercase tracking-wider mb-1">Icon</label>
+                    <input name="icon" defaultValue="📁" className="w-full bg-[#F7F7F5] border-none rounded px-3 py-2 text-sm focus:ring-1 focus:ring-[#2383E2] outline-none" placeholder="Choose emoji..." />
                 </div>
                 <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-[#E9E9E8]">
-                    <Button variant="primary" type="submit">Mulai</Button>
+                    <Button variant="primary" type="submit">Start</Button>
                 </div>
           </form>
       </Modal>

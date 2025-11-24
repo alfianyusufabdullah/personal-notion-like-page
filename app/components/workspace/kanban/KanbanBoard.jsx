@@ -48,7 +48,7 @@ const KanbanBoard = ({ filteredTasks, statuses, openTaskModal, openStatusManager
                 ))}
                 <div className="w-[100px] flex-shrink-0">
                      <button onClick={openStatusManager} className="flex items-center gap-2 text-sm text-[#9B9A97] hover:bg-[#EFEFED] px-2 py-1 rounded w-full text-left">
-                        <Plus size={14}/> Tambah Status
+                        <Plus size={14}/> Add Status
                      </button>
                  </div>
             </div>
