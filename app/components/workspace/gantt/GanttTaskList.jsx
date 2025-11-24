@@ -4,7 +4,7 @@ import { cn } from '../../../lib/utils';
 const GanttTaskList = ({ tasks, rowHeight, hoveredTaskId, setHoveredTaskId, openTaskModal, handleDeleteTask }) => {
   return (
     <div className="w-80 flex-shrink-0 bg-white border-r border-[#E9E9E8] flex flex-col z-10">
-      <div className="h-10 bg-white border-b border-[#E9E9E8] flex items-center px-4 font-medium text-xs text-[#9B9A97]">DAFTAR TUGAS ({tasks.length})</div>
+      <div className="h-16.5 bg-white border-b border-[#E9E9E8] flex items-center px-4 font-medium text-xs text-[#9B9A97]">TASKS ({tasks.length})</div>
       <div className="overflow-y-auto flex-1 custom-scrollbar">
         {tasks.map((task) => (
           <div 

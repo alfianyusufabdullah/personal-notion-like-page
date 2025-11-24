@@ -31,29 +31,65 @@ const GanttTimeline = ({
 
   const totalWidth = timelineDates.length * (cellWidth / scaleDivisor);
 
+  // Calculate month groups
+  const months = [];
+  let currentMonth = null;
+  let currentMonthStart = 0;
+
+  timelineDates.forEach((date, index) => {
+      const monthKey = date.toLocaleString('id-ID', { month: 'long', year: 'numeric' });
+      if (monthKey !== currentMonth) {
+          if (currentMonth) {
+              months.push({ name: currentMonth, startIndex: currentMonthStart, count: index - currentMonthStart });
+          }
+          currentMonth = monthKey;
+          currentMonthStart = index;
+      }
+  });
+  if (currentMonth) {
+      months.push({ name: currentMonth, startIndex: currentMonthStart, count: timelineDates.length - currentMonthStart });
+  }
+
   return (
-    <div className="flex-1 overflow-auto bg-white relative scroll-smooth custom-scrollbar" ref={timelineRef}>
+    <div className="flex-1 overflow-auto bg-white relative custom-scrollbar" ref={timelineRef}>
       <div style={{ width: `${totalWidth}px`, minWidth: '100%' }}>
-        <div className="h-10 bg-white border-b border-[#E9E9E8] flex sticky top-0 z-10">
-          {headerDates.map((date, i) => (
-            <div key={i} className={`flex-shrink-0 border-r border-[#E9E9E8] text-[11px] flex flex-col justify-center items-center text-[#9B9A97]`}
-              style={{ width: cellWidth }}>
-              {ganttViewMode === 'Month' ? (
-                  <span className="font-medium text-[#37352F]">
-                    {date.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' })}
-                  </span>
-              ) : (
-                  <>
-                    <span className="font-medium text-[#37352F]">
-                        {ganttViewMode === 'Week' ? `W${Math.ceil(date.getDate()/7)}` : date.getDate()}
-                    </span>
-                    <span className="text-[9px] uppercase">
-                        {date.toLocaleDateString('id-ID', { weekday: ganttViewMode === 'Week' ? undefined : 'short', month: ganttViewMode === 'Week' ? 'short' : undefined })}
-                    </span>
-                  </>
-              )}
+        <div className="sticky top-0 z-10 bg-white border-b border-[#E9E9E8]">
+            {/* Month Header */}
+            <div className="flex h-8 border-b border-[#E9E9E8]">
+                {months.map((month, i) => (
+                    <div 
+                        key={i} 
+                        className="flex items-center text-xs font-semibold text-[#37352F] border-r border-[#E9E9E8] whitespace-nowrap"
+                        style={{ width: month.count * (cellWidth / scaleDivisor) }}
+                    >
+                        <span className="sticky left-0 px-2 inline-block">
+                            {month.name}
+                        </span>
+                    </div>
+                ))}
             </div>
-          ))}
+            {/* Day/Week Header */}
+            <div className="flex h-8.5">
+              {headerDates.map((date, i) => (
+                <div key={i} className={`flex-shrink-0 border-r border-[#E9E9E8] text-[11px] flex flex-col justify-center items-center text-[#9B9A97]`}
+                  style={{ width: cellWidth }}>
+                  {ganttViewMode === 'Month' ? (
+                      <span className="font-medium text-[#37352F]">
+                        {date.toLocaleDateString('id-ID', { month: 'short' })}
+                      </span>
+                  ) : (
+                      <>
+                        <span className="font-medium text-[#37352F]">
+                            {ganttViewMode === 'Week' ? `W${Math.ceil(date.getDate()/7)}` : date.getDate()}
+                        </span>
+                        <span className="text-[9px] uppercase">
+                            {date.toLocaleDateString('id-ID', { weekday: ganttViewMode === 'Week' ? undefined : 'short', month: ganttViewMode === 'Week' ? 'short' : undefined })}
+                        </span>
+                      </>
+                  )}
+                </div>
+              ))}
+            </div>
         </div>
         <div className="relative">
           <div className="absolute inset-0 flex pointer-events-none">
@@ -69,7 +105,7 @@ const GanttTimeline = ({
               return <GanttDependencyLine key={line.id} line={line} isRelated={isRelated} hoveredTaskId={hoveredTaskId} />;
             })}
           </svg>
-          <div className="relative z-1 py-0">
+          <div className="relative z-1 py-0 border-b border-[#E9E9E8]">
             {tasks.map((task) => {
               const { left, width } = getTaskPosition(task);
               const isHovered = hoveredTaskId === task.id;
